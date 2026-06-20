@@ -296,7 +296,11 @@ router.post("/", async (req, res) => {
                   name: s.name,
                   artist: s.artist,
                   reason: `为你搜索到的「${keyword}」热门作品`,
-                  intro: i === 0 ? "" : `接下来，${s.artist}的「${s.name}」。`,
+                  intro: i === 0 ? "" : (
+                    s.album
+                      ? `接下来是${s.artist}的《${s.name}》，收录在专辑《${s.album}》中，是「${keyword}」相关作品中非常受欢迎的一首。`
+                      : `接下来是${s.artist}的《${s.name}》——在「${keyword}」相关的作品中，这首歌被很多乐迷视为必听之作，让我们一起来感受。`
+                  ),
                   id: s.id,
                   picUrl: s.picUrl || null,
                   album: s.album || "",
@@ -477,8 +481,10 @@ router.post("/", async (req, res) => {
       // ★ Fallback：为缺少 intro_audio_url 的歌曲生成兜底转场词
       for (const song of enrichedPlay) {
         if (!song.intro_audio_url && song.url) {
+          const reasonSuffix = song.reason ? `。${song.reason}` : '';
+          const albumHint = song.album ? `，收录在《${song.album}》中` : '';
           const fallbackText = song.intro
-            || `接下来，${song.artist}的《${song.name}》${song.reason ? '——' + song.reason : ''}`;
+            || `接下来为你送上${song.artist}的《${song.name}》${albumHint}${reasonSuffix}，让我们一起来听。`;
           try {
             const fbPath = await tts.synthesize(fallbackText);
             if (fbPath) {

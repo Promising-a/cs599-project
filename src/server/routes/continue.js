@@ -161,8 +161,10 @@ router.post("/", async (req, res) => {
     // ★ Fallback：为缺少 intro_audio_url 的歌曲生成兜底转场词
     for (const song of enrichedPlay) {
       if (!song.intro_audio_url && song.url) {
+        const reasonSuffix = song.reason ? `。${song.reason}` : '';
+        const albumHint = song.album ? `，收录在《${song.album}》中` : '';
         const fallbackText = song.intro
-          || `接下来，${song.artist}的《${song.name}》${song.reason ? '——' + song.reason : ''}`;
+          || `接下来为你送上${song.artist}的《${song.name}》${albumHint}${reasonSuffix}，让我们一起来听。`;
         try {
           const fbPath = await tts.synthesize(fallbackText);
           if (fbPath) {
