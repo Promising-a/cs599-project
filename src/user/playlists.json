@@ -1,0 +1,55 @@
+{
+  "playlists": [
+    {
+      "name": "雨天爵士",
+      "description": "下雨天专属",
+      "songs": [
+        { "name": "Don't Know Why", "artist": "Norah Jones" },
+        { "name": "My Funny Valentine", "artist": "Chet Baker" },
+        { "name": "Waltz for Debby", "artist": "Bill Evans" },
+        { "name": "Almost Blue", "artist": "Chet Baker" },
+        { "name": "Come Away with Me", "artist": "Norah Jones" }
+      ]
+    },
+    {
+      "name": "专注工作",
+      "description": "低干扰纯音乐",
+      "songs": [
+        { "name": "A Walk", "artist": "Tycho" },
+        { "name": "Gymnopédie No.1", "artist": "Erik Satie" },
+        { "name": "On the Nature of Daylight", "artist": "Max Richter" },
+        { "name": "Music for 18 Musicians", "artist": "Steve Reich" },
+        { "name": "Avril 14th", "artist": "Aphex Twin" }
+      ]
+    },
+    {
+      "name": "晨间唤醒",
+      "description": "早晨起床轻松音乐",
+      "songs": [
+        { "name": "Sunday Morning", "artist": "The Velvet Underground" },
+        { "name": "Banana Pancakes", "artist": "Jack Johnson" },
+        { "name": "First Day of My Life", "artist": "Bright Eyes" },
+        { "name": "Home", "artist": "Edward Sharpe" }
+      ]
+    },
+    {
+      "name": "运动能量",
+      "description": "健身跑步用",
+      "songs": [
+        { "name": "Harder Better Faster Stronger", "artist": "Daft Punk" },
+        { "name": "Power", "artist": "Kanye West" },
+        { "name": "Midnight City", "artist": "M83" },
+        { "name": "Mr. Brightside", "artist": "The Killers" }
+      ]
+    },
+    {
+      "name": "晚安助眠",
+      "description": "睡前放松",
+      "songs": [
+        { "name": "Weightless", "artist": "Marconi Union" },
+        { "name": "Clair de Lune", "artist": "Claude Debussy" },
+        { "name": "Spiegel im Spiegel", "artist": "Arvo Pärt" }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0a0a0f" />
+  <meta name="description" content="AIaudio — 个人 AI 音乐电台" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" href="/assets/icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="/assets/icons/icon-192.png" />
+  <title>AIaudio — AI 音乐电台</title>
+  <link rel="stylesheet" href="/css/app.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+</head>
+<body>
+  <!-- 时间段切换器 -->
+  <div class="time-period-switch">
+    <span class="period-label">时间段:</span>
+    <button class="period-btn" data-period="dawn">🌅 清晨</button>
+    <button class="period-btn" data-period="day">☀️ 白天</button>
+    <button class="period-btn" data-period="dusk">🌇 黄昏</button>
+    <button class="period-btn active" data-period="night">🌙 夜晚</button>
+  </div>
+
+  <!-- 第一层：时间展示层 -->
+  <section class="layer-time">
+    <!-- Logo 和主题切换 -->
+    <div class="time-header">
+      <div class="logo">
+        <span class="logo-icon">🎵</span>
+        <span class="logo-text">AIaudio</span>
+      </div>
+    </div>
+
+    <!-- 动态背景容器 -->
+    <div class="time-background">
+      <!-- 网格背景 -->
+      <div class="grid-bg"></div>
+      <!-- 粒子系统 -->
+      <div class="particles-container" id="particles"></div>
+      <!-- 波浪动画 -->
+      <div class="waves-container" id="waves"></div>
+      <!-- 像素风太阳 -->
+      <div class="celestial-body sun" id="sun">
+        <div class="sun-core"></div>
+        <div class="sun-ray ray-1"></div>
+        <div class="sun-ray ray-2"></div>
+        <div class="sun-ray ray-3"></div>
+        <div class="sun-ray ray-4"></div>
+        <div class="sun-ray ray-5"></div>
+        <div class="sun-ray ray-6"></div>
+        <div class="sun-ray ray-7"></div>
+        <div class="sun-ray ray-8"></div>
+      </div>
+      <!-- 像素风月亮 -->
+      <div class="celestial-body moon" id="moon">
+        <div class="moon-surface"></div>
+        <div class="moon-crater crater-1"></div>
+        <div class="moon-crater crater-2"></div>
+        <div class="moon-crater crater-3"></div>
+        <div class="moon-crater crater-4"></div>
+      </div>
+      <!-- 星星容器 -->
+      <div class="stars-container" id="stars"></div>
+    </div>
+
+    <!-- 时间显示 -->
+    <div class="time-display">
+      <div class="clock" id="clock">00:00</div>
+      <div class="date-info">
+        <div class="day-name" id="dayName">Monday</div>
+        <div class="date" id="date">20 - APR - 2026</div>
+      </div>
+      <div class="on-air">
+        <span class="air-dot"></span>
+        <span class="air-text">ON AIR</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 第二层：播放控制层 -->
+  <section class="layer-player">
+    <!-- 当前播放信息 -->
+    <div class="player-section">
+      <div class="playing-indicator">
+        <span class="playing-dot"></span>
+        <span class="playing-text">PLAYING</span>
+      </div>
+
+      <!-- 进度条 -->
+      <div class="progress-container">
+        <div class="progress-bar" id="progressBar">
+          <div class="progress-fill" id="progressFill"></div>
+          <div class="progress-glow"></div>
+        </div>
+        <div class="time-labels">
+          <span id="timeCurrent">0:00</span>
+          <span id="timeTotal">0:00</span>
+        </div>
+      </div>
+
+      <!-- 歌词显示区（3 行，跟随播放实时变化） -->
+      <div class="lyrics-section" id="lyricsSection">
+        <div class="lyrics-viewport" id="lyricsViewport">
+          <div class="lyric-line lyric-prev" id="lyricPrev">　</div>
+          <div class="lyric-line lyric-current" id="lyricCurrent">♪ 准备播放 …</div>
+          <div class="lyric-line lyric-next" id="lyricNext">　</div>
+        </div>
+      </div>
+
+      <!-- UP NEXT 待播放栏 -->
+      <div class="up-next-section" id="upNextSection">
+        <!-- 折叠状态：显示下一首 -->
+        <div class="up-next-collapsed" id="upNextCollapsed">
+          <div class="up-next-label">
+            <span class="up-next-icon">▶</span>
+            <span>UP NEXT</span>
+          </div>
+          <div class="up-next-preview" id="upNextPreview">
+            <span class="up-next-song-name">等待播放</span>
+            <span class="up-next-expand-hint">▼</span>
+          </div>
+        </div>
+        <!-- 展开状态：显示播放列表 -->
+        <div class="up-next-expanded" id="upNextExpanded">
+          <div class="up-next-header">
+            <span class="up-next-title">播放列表</span>
+            <span class="up-next-hint">滚动查看历史</span>
+            <button class="up-next-collapse-btn" id="upNextCollapseBtn">▲</button>
+          </div>
+          <div class="up-next-list" id="upNextList"></div>
+        </div>
+      </div>
+
+      <!-- 封面、歌名与控制按钮放在同一栏 -->
+      <div class="player-bottom-bar">
+        <div class="now-playing">
+          <div class="album-art" id="albumArt">
+            <img id="albumArtImg" alt="" />
+          </div>
+          <div class="song-info">
+            <h2 id="songName">等待播放</h2>
+            <p id="songArtist">AIaudio 即将为你推荐</p>
+          </div>
+        </div>
+        <!-- 控制按钮 -->
+        <div class="controls">
+          <button class="ctrl-btn" id="btnPrev" title="上一首">⏮</button>
+          <button class="ctrl-btn ctrl-play" id="btnPlay" title="播放/暂停">▶</button>
+          <button class="ctrl-btn" id="btnNext" title="下一首">⏭</button>
+          <!-- 收藏/喜欢/音量 -->
+          <div class="extra-controls">
+            <button class="ctrl-btn" id="btnFavorite" title="收藏">☆</button>
+            <button class="ctrl-btn" id="btnLike" title="喜欢">🤍</button>
+            <div class="volume-control">
+              <span class="vol-icon">🔊</span>
+              <input type="range" id="volumeSlider" min="0" max="100" value="70" />
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 第三层：对话交互层 -->
+  <section class="layer-chat">
+    <!-- DJ 状态 -->
+    <div class="chat-header">
+      <div class="dj-status" id="djStatus" title="点击查看我的音乐品味">
+        <div class="dj-avatar">
+          <span class="avatar-icon">🎙️</span>
+        </div>
+        <div class="dj-info">
+          <span class="status-name">AIaudio</span>
+          <span class="status-label">LIVE</span>
+        </div>
+      </div>
+      <div class="connection-status">Connected to AIaudio server</div>
+
+      <!-- AIaudio 品味名片弹出层 -->
+      <div class="taste-popover" id="tastePopover" style="display:none;">
+        <div class="taste-popover-header">
+          <div class="taste-popover-avatar">
+            <span>🎙️</span>
+          </div>
+          <div class="taste-popover-title">
+            <h3>AIaudio</h3>
+            <span class="taste-popover-subtitle">你的私人音乐DJ</span>
+          </div>
+          <button class="taste-popover-close" id="btnCloseTaste">✕</button>
+        </div>
+        <div class="taste-popover-body" id="tastePopoverBody">
+          <div class="loading">加载中...</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 消息列表 -->
+    <div class="chat-messages" id="chatMessages">
+      <div class="chat-load-more" id="chatLoadMore" style="display:none;">
+        <button id="btnLoadMore">📜 加载更多历史记录</button>
+      </div>
+      <div class="chat-empty" id="chatEmpty">
+        <div class="chat-empty-icon">💬</div>
+        <p>告诉我你想听什么吧！</p>
+      </div>
+    </div>
+
+    <!-- 输入区域 -->
+    <div class="chat-input-area">
+      <div class="input-wrapper">
+        <input
+          type="text"
+          id="chatInput"
+          placeholder="Say something to the DJ..."
+          autocomplete="off"
+        />
+        <button id="btnSend" class="send-btn" aria-label="发送">⬆</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 音频元素 -->
+  <audio id="audioPlayer" preload="auto"></audio>
+
+  <!-- 品味视图面板（默认隐藏） -->
+  <section class="layer-profile" id="layerProfile" style="display:none;">
+    <div class="profile-header">
+      <h2>🎧 我的音乐品味</h2>
+      <button class="profile-close-btn" id="btnCloseProfile">✕</button>
+    </div>
+    <div class="profile-content" id="tasteCard">
+      <div class="loading">加载中...</div>
+    </div>
+    <div class="profile-plans">
+      <h3>📋 今日播放规划</h3>
+      <div class="history-list" id="historyList">
+        <div class="loading">加载中...</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 设置视图面板（默认隐藏） -->
+  <section class="layer-settings" id="layerSettings" style="display:none;">
+    <div class="settings-header">
+      <h2>⚙️ 设置</h2>
+      <button class="settings-close-btn" id="btnCloseSettings">✕</button>
+    </div>
+    <div class="settings-content">
+      <div class="setting-item">
+        <label for="settingCity">📍 所在城市</label>
+        <input type="text" id="settingCity" placeholder="自动检测中..." />
+      </div>
+      <div class="setting-item">
+        <label for="settingUpnp">🔊 UPnP 设备名称</label>
+        <input type="text" id="settingUpnp" placeholder="Naim" />
+      </div>
+      <div class="setting-item">
+        <label for="settingDjStyle">🎙️ DJ 风格</label>
+        <select id="settingDjStyle">
+          <option value="warm">温暖叙事</option>
+          <option value="energetic">活力四射</option>
+          <option value="chill">轻松随性</option>
+          <option value="professional">专业乐评</option>
+        </select>
+      </div>
+      <button class="settings-save-btn" id="btnSaveSettings">💾 保存设置</button>
+    </div>
+  </section>
+
+  <script src="/js/websocket.js"></script>
+  <script src="/js/player.js"></script>
+  <script src="/js/chat.js"></script>
+  <script src="/js/profile.js"></script>
+  <script src="/js/settings.js"></script>
+  <script src="/js/app.js"></script>
+</body>
+</html>

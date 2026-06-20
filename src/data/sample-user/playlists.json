@@ -1,0 +1,21 @@
+{
+  "playlists": [
+    {
+      "name": "周杰伦精选",
+      "songs": [
+        { "name": "晴天", "artist": "周杰伦" },
+        { "name": "七里香", "artist": "周杰伦" },
+        { "name": "夜曲", "artist": "周杰伦" },
+        { "name": "稻香", "artist": "周杰伦" }
+      ]
+    },
+    {
+      "name": "通勤路上",
+      "songs": [
+        { "name": "成都", "artist": "赵雷" },
+        { "name": "理想三旬", "artist": "陈鸿宇" },
+        { "name": "南山南", "artist": "马頔" }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,2849 @@
+/* ============================================
+   AIaudio PWA — 个人 AI 音乐电台样式
+   三层界面架构：时间层 / 播放器层 / 对话层
+   ============================================ */
+
+/* --- 基础变量 --- */
+:root {
+  --bg-dark: #0a0a0f;
+  --bg-card: #12121a;
+  --bg-secondary: #1a1a24;
+  --primary: #00ff88;
+  --secondary: #00d4ff;
+  --text-primary: #ffffff;
+  --text-secondary: #888888;
+  --border: rgba(255, 255, 255, 0.08);
+  --radius: 12px;
+  --shadow: 0 4px 24px rgba(0, 0, 0, 0.4);
+  
+  /* 时间段默认变量（夜晚） */
+  --time-bg-start: #0a0a0f;
+  --time-bg-end: #0f1629;
+  --time-grid-color: rgba(0, 255, 136, 0.03);
+  --time-wave-color: var(--primary);
+  --time-particle-color: var(--primary);
+  --time-clock-color: var(--primary);
+  --time-clock-glow: rgba(0, 255, 136, 0.5);
+  --time-ui-bg: #12121a;
+  --time-ui-text: #ffffff;
+  --time-ui-accent: #00ff88;
+  --time-chat-bg: #0a0a0f;
+  --time-input-bg: #12121a;
+}
+
+/* --- 全局重置 --- */
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+    "Microsoft YaHei", sans-serif;
+  background: var(--bg-dark);
+  color: var(--text-primary);
+  min-height: 100dvh;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  /* 背景随时间平滑过渡 */
+  transition: background 1.5s ease;
+}
+
+/* --- 像素字体 --- */
+.pixel-font {
+  font-family: 'Press Start 2P', monospace;
+}
+
+/* ============================================
+   第一层：时间展示层 (layer-time)
+   ============================================ */
+.layer-time {
+  position: relative;
+  height: 260px;
+  width: 100%;
+  max-width: 600px;
+  background: linear-gradient(180deg, #0a0a0f 0%, #0f1629 100%);
+  overflow: hidden;
+  border-bottom: 1px solid rgba(0, 255, 136, 0.1);
+}
+
+/* Header */
+.time-header {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 24px;
+  z-index: 10;
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.logo-icon {
+  font-size: 1.5rem;
+  animation: pulse 2s ease-in-out infinite;
+}
+
+.logo-text {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 0.8rem;
+  color: var(--primary);
+  text-shadow: 0 0 10px rgba(0, 255, 136, 0.5);
+  letter-spacing: 2px;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.7; transform: scale(1.1); }
+}
+
+.theme-toggle {
+  display: flex;
+  gap: 4px;
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 8px;
+  padding: 4px;
+}
+
+.theme-btn {
+  padding: 6px 14px;
+  border: none;
+  border-radius: 6px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  background: transparent;
+  color: var(--text-secondary);
+}
+
+.theme-btn.active {
+  background: var(--primary);
+  color: #0a0a0f;
+}
+
+/* 动态背景容器 */
+.time-background {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  overflow: hidden;
+  max-width: 600px;
+  margin: 0 auto;
+}
+
+/* 网格背景 */
+.grid-bg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-image: 
+    linear-gradient(rgba(0, 255, 136, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 255, 136, 0.03) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+/* 粒子容器 */
+.particles-container {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+}
+
+.particle {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  background: var(--primary);
+  border-radius: 50%;
+  opacity: 0.6;
+  animation: float 8s infinite ease-in-out;
+}
+
+@keyframes float {
+  0%, 100% {
+    transform: translateY(0) translateX(0);
+    opacity: 0.6;
+  }
+  25% {
+    transform: translateY(-20px) translateX(10px);
+    opacity: 0.8;
+  }
+  50% {
+    transform: translateY(-40px) translateX(-5px);
+    opacity: 0.4;
+  }
+  75% {
+    transform: translateY(-20px) translateX(-10px);
+    opacity: 0.7;
+  }
+}
+
+/* 波浪容器 */
+.waves-container {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 100px;
+  overflow: hidden;
+}
+
+.wave-line {
+  position: absolute;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--primary), transparent);
+  animation: waveMove 3s infinite linear;
+}
+
+.wave-line:nth-child(1) { top: 20px; animation-delay: 0s; }
+.wave-line:nth-child(2) { top: 40px; animation-delay: 0.5s; }
+.wave-line:nth-child(3) { top: 60px; animation-delay: 1s; }
+.wave-line:nth-child(4) { top: 80px; animation-delay: 1.5s; }
+
+@keyframes waveMove {
+  0% { left: -100%; width: 50%; }
+  100% { left: 150%; width: 50%; }
+}
+
+/* 时间显示 */
+.time-display {
+  position: relative;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  padding-top: 60px;
+}
+
+.clock {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 4.5rem;
+  color: var(--primary);
+  text-shadow: 
+    0 0 20px rgba(0, 255, 136, 0.5),
+    0 0 40px rgba(0, 255, 136, 0.3),
+    0 0 60px rgba(0, 255, 136, 0.1);
+  letter-spacing: 8px;
+  margin-bottom: 16px;
+}
+
+.date-info {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 16px;
+}
+
+.day-name {
+  font-size: 0.9rem;
+  font-weight: 300;
+  color: var(--text-primary);
+  letter-spacing: 4px;
+}
+
+.date {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  letter-spacing: 2px;
+}
+
+.on-air {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.air-dot {
+  width: 8px;
+  height: 8px;
+  background: var(--primary);
+  border-radius: 50%;
+  animation: breathing 2s ease-in-out infinite;
+}
+
+.air-text {
+  font-size: 0.7rem;
+  color: var(--primary);
+  letter-spacing: 3px;
+  font-weight: 600;
+}
+
+@keyframes breathing {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.5; transform: scale(1.2); }
+}
+
+/* ============================================
+   第二层：播放控制层 (layer-player)
+   ============================================ */
+.layer-player {
+  background: var(--bg-card);
+  padding: 20px;
+  border-bottom: 1px solid var(--border);
+  width: 100%;
+  max-width: 600px;
+}
+
+.player-section {
+  max-width: 600px;
+  margin: 0 auto;
+}
+
+/* 播放指示器 */
+.playing-indicator {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.playing-dot {
+  width: 6px;
+  height: 6px;
+  background: var(--primary);
+  border-radius: 50%;
+  animation: breathing 1.5s ease-in-out infinite;
+}
+
+.playing-text {
+  font-size: 0.75rem;
+  color: var(--primary);
+  font-weight: 600;
+  letter-spacing: 2px;
+}
+
+/* 当前播放 */
+.now-playing {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+  min-width: 0;
+}
+
+.album-art {
+  width: 56px;
+  height: 56px;
+  border-radius: 8px;
+  background: linear-gradient(135deg, var(--bg-secondary), var(--primary));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.5rem;
+  flex-shrink: 0;
+  box-shadow: 0 0 16px rgba(0, 255, 136, 0.2);
+  position: relative;
+  overflow: hidden;
+}
+
+.album-art::after {
+  content: '🎶';
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.5rem;
+  z-index: 0;
+}
+
+.album-art.has-image::after {
+  display: none;
+}
+
+.album-art.has-image {
+  background: var(--bg-secondary);
+  box-shadow: 0 0 16px rgba(0, 255, 136, 0.25);
+}
+
+.album-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  border-radius: inherit;
+  position: relative;
+  z-index: 1;
+}
+
+.song-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.song-info h2 {
+  font-size: 1rem;
+  margin-bottom: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.song-info p {
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 底部播放栏（封面+歌名+控制按钮） */
+.player-bottom-bar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 16px;
+  background: var(--bg-dark);
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+}
+
+/* 进度条 */
+.progress-container {
+  margin-bottom: 16px;
+}
+
+.progress-bar {
+  position: relative;
+  height: 4px;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 2px;
+  cursor: pointer;
+  overflow: visible;
+}
+
+.progress-fill {
+  height: 100%;
+  background: var(--primary);
+  border-radius: 2px;
+  width: 0%;
+  transition: width 0.3s linear;
+  position: relative;
+}
+
+.progress-fill::after {
+  content: '';
+  position: absolute;
+  right: -4px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 12px;
+  height: 12px;
+  background: var(--primary);
+  border-radius: 50%;
+  box-shadow: 0 0 10px rgba(0, 255, 136, 0.6);
+}
+
+.progress-glow {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, rgba(0, 255, 136, 0.3), transparent);
+  border-radius: 2px;
+  transition: width 0.3s linear;
+}
+
+.time-labels {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.7rem;
+  color: var(--text-secondary);
+  margin-top: 4px;
+}
+
+/* 歌词显示区（3 行：上一行 / 当前行 / 下一行） */
+.lyrics-section {
+  background: var(--bg-dark);
+  border-radius: var(--radius);
+  padding: 16px 12px;
+  margin-bottom: 16px;
+  border: 1px solid var(--border);
+  min-height: 110px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.lyrics-viewport {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  text-align: center;
+}
+
+.lyric-line {
+  font-size: 0.9rem;
+  line-height: 1.4;
+  color: var(--text-secondary);
+  opacity: 0.55;
+  width: 100%;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 0 8px;
+  transition: color 0.25s ease, opacity 0.25s ease, transform 0.25s ease, font-size 0.25s ease;
+}
+
+.lyric-prev {
+  font-size: 0.8rem;
+  transform: translateY(0);
+}
+
+.lyric-current {
+  font-size: 1.05rem;
+  color: var(--primary);
+  opacity: 1;
+  font-weight: 600;
+  text-shadow: 0 0 12px rgba(0, 255, 136, 0.45);
+  transform: scale(1.02);
+}
+
+.lyric-next {
+  font-size: 0.8rem;
+  transform: translateY(0);
+}
+
+/* ============================================
+   UP NEXT 待播放栏
+   ============================================ */
+.up-next-section {
+  margin-bottom: 16px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  overflow: hidden;
+  background: var(--bg-dark);
+}
+
+/* 折叠状态 */
+.up-next-collapsed {
+  display: flex;
+  align-items: center;
+  padding: 12px 16px;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.up-next-collapsed:hover {
+  background: var(--bg-secondary);
+}
+
+.up-next-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--primary);
+  letter-spacing: 1px;
+  min-width: 80px;
+}
+
+.up-next-icon {
+  font-size: 0.6rem;
+}
+
+.up-next-preview {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.up-next-song-name {
+  font-size: 0.9rem;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.up-next-expand-hint {
+  font-size: 0.7rem;
+  color: var(--text-secondary);
+  transition: transform 0.3s;
+  flex-shrink: 0;
+}
+
+/* 展开状态 */
+.up-next-expanded {
+  display: none;
+  flex-direction: column;
+}
+
+.up-next-expanded.show {
+  display: flex;
+}
+
+.up-next-header {
+  display: flex;
+  align-items: center;
+  padding: 10px 16px;
+  background: var(--bg-secondary);
+  border-bottom: 1px solid var(--border);
+  gap: 8px;
+}
+
+.up-next-title {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.up-next-hint {
+  flex: 1;
+  font-size: 0.65rem;
+  color: var(--text-secondary);
+  text-align: right;
+}
+
+.up-next-collapse-btn {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  font-size: 0.7rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+}
+
+.up-next-collapse-btn:hover {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #0a0a0f;
+}
+
+/* 播放列表 */
+.up-next-list {
+  max-height: 180px;
+  overflow-y: auto;
+  scroll-behavior: smooth;
+}
+
+.up-next-list::-webkit-scrollbar {
+  width: 4px;
+}
+
+.up-next-list::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 2px;
+}
+
+.up-next-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--border);
+  transition: background 0.2s;
+  cursor: pointer;
+  min-height: 56px;
+}
+
+.up-next-item:last-child {
+  border-bottom: none;
+}
+
+.up-next-item:hover {
+  background: var(--bg-secondary);
+}
+
+.up-next-item.playing {
+  background: rgba(0, 255, 136, 0.08);
+}
+
+.up-next-item.playing .up-next-item-name {
+  color: var(--primary);
+}
+
+.up-next-item-status {
+  width: 20px;
+  height: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.7rem;
+  flex-shrink: 0;
+}
+
+.up-next-item-status.playing-icon {
+  color: var(--primary);
+  animation: breathing 1.5s ease-in-out infinite;
+}
+
+.up-next-item-status.queue-number {
+  color: var(--text-secondary);
+  font-size: 0.7rem;
+}
+
+.up-next-item-thumb {
+  width: 36px;
+  height: 36px;
+  border-radius: 6px;
+  background: var(--bg-card);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.9rem;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+.up-next-item-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.up-next-item-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.up-next-item-name {
+  font-size: 0.85rem;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.up-next-item-artist {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.up-next-item-past {
+  color: var(--text-secondary);
+  opacity: 0.6;
+}
+
+/* 控制按钮 */
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ctrl-btn {
+  background: var(--bg-dark);
+  border: 1px solid var(--border);
+  color: var(--text-primary);
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  font-size: 1rem;
+  cursor: pointer;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ctrl-btn:hover {
+  background: var(--bg-secondary);
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+/* 喜欢按钮 — 红心激活态 */
+#btnLike.liked {
+  color: #ff4757;
+  border-color: #ff4757;
+  text-shadow: 0 0 8px rgba(255, 71, 87, 0.5);
+}
+#btnLike.liked:hover {
+  color: #ff6b81;
+  border-color: #ff6b81;
+}
+
+/* 收藏按钮 — 金色激活态 */
+#btnFavorite.favorited {
+  color: #ffd700;
+  border-color: #ffd700;
+  text-shadow: 0 0 8px rgba(255, 215, 0, 0.5);
+}
+#btnFavorite.favorited:hover {
+  color: #ffe44d;
+  border-color: #ffe44d;
+}
+
+.ctrl-play {
+  width: 56px;
+  height: 56px;
+  background: var(--primary);
+  border: none;
+  font-size: 1.3rem;
+  color: #0a0a0f;
+  box-shadow: 0 0 20px rgba(0, 255, 136, 0.4);
+}
+
+.ctrl-play:hover {
+  background: #00ff99;
+  transform: scale(1.05);
+}
+
+.volume-control {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* 额外控制按钮 */
+.extra-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.vol-icon {
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+}
+
+#volumeSlider {
+  width: 60px;
+  height: 4px;
+  -webkit-appearance: none;
+  appearance: none;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 2px;
+  cursor: pointer;
+}
+
+#volumeSlider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  background: var(--primary);
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+/* ============================================
+   第三层：对话交互层 (layer-chat)
+   ============================================ */
+.layer-chat {
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-dark);
+  max-height: 450px;
+  max-width: 600px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+/* 聊天头部 */
+.chat-header {
+  position: relative;
+  padding: 12px 20px;
+  background: var(--bg-card);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+/* --- 可点击 DJ 头像 --- */
+.dj-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: background 0.2s;
+  padding: 4px 10px 4px 4px;
+  border-radius: 22px;
+  user-select: none;
+}
+
+.dj-status:hover {
+  background: rgba(0, 255, 136, 0.06);
+}
+
+.dj-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #1a1a24, #f0a500);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 12px rgba(240, 165, 0, 0.3);
+  flex-shrink: 0;
+  transition: box-shadow 0.2s;
+}
+
+.dj-status:hover .dj-avatar {
+  box-shadow: 0 0 18px rgba(240, 165, 0, 0.5);
+}
+
+.avatar-icon {
+  font-size: 0.85rem;
+  line-height: 1;
+}
+
+.dj-info {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.status-name {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.status-label {
+  font-size: 0.65rem;
+  color: var(--primary);
+  background: rgba(0, 255, 136, 0.1);
+  padding: 2px 8px;
+  border-radius: 10px;
+  letter-spacing: 1px;
+}
+
+.connection-status {
+  font-size: 0.7rem;
+  color: var(--text-secondary);
+}
+
+/* 消息列表 */
+.chat-messages {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px;
+  overflow-y: auto;
+  scroll-behavior: smooth;
+}
+
+.chat-messages::-webkit-scrollbar {
+  width: 4px;
+}
+
+.chat-messages::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 2px;
+}
+
+/* 空状态 */
+.chat-empty {
+  text-align: center;
+  padding: 40px 20px;
+  color: var(--text-secondary);
+}
+
+.chat-empty-icon {
+  font-size: 3rem;
+  margin-bottom: 12px;
+  opacity: 0.6;
+}
+
+.chat-empty p {
+  font-size: 0.9rem;
+  opacity: 0.7;
+}
+
+/* 加载更多历史记录 */
+.chat-load-more {
+  text-align: center;
+  padding: 10px 0 16px;
+  animation: bubbleIn 0.3s ease;
+}
+
+.chat-load-more button {
+  background: var(--bg-secondary, #1e1e2e);
+  border: 1px dashed var(--border-color, #444);
+  color: var(--text-secondary, #999);
+  padding: 8px 22px;
+  border-radius: 20px;
+  cursor: pointer;
+  font-size: 0.82rem;
+  transition: all 0.2s ease;
+  font-family: inherit;
+}
+
+.chat-load-more button:hover {
+  background: var(--accent, #6c5ce7);
+  color: #fff;
+  border-color: var(--accent, #6c5ce7);
+}
+
+.chat-load-more button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* 消息气泡 */
+.chat-bubble {
+  display: flex;
+  gap: 10px;
+  max-width: 85%;
+  animation: bubbleIn 0.35s cubic-bezier(0.21, 1.02, 0.37, 1);
+}
+
+@keyframes bubbleIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.bubble-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1rem;
+  flex-shrink: 0;
+  align-self: flex-end;
+}
+
+.bubble-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.bubble-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 4px;
+}
+
+.bubble-name {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.bubble-time {
+  font-size: 0.65rem;
+  color: var(--text-secondary);
+  opacity: 0.5;
+}
+
+.bubble-content {
+  padding: 12px 16px;
+  border-radius: 18px;
+  font-size: 0.9rem;
+  line-height: 1.6;
+  word-break: break-word;
+  position: relative;
+}
+
+/* 用户气泡（右侧） */
+.chat-bubble.user {
+  flex-direction: row-reverse;
+  align-self: flex-end;
+}
+
+.chat-bubble.user .bubble-avatar {
+  background: linear-gradient(135deg, #667eea, #764ba2);
+  color: white;
+}
+
+.chat-bubble.user .bubble-meta {
+  flex-direction: row-reverse;
+}
+
+.chat-bubble.user .bubble-content {
+  background: linear-gradient(135deg, var(--primary), #00cc6a);
+  color: #0a0a0f;
+  border-bottom-right-radius: 6px;
+  box-shadow: 0 2px 12px rgba(0, 255, 136, 0.3);
+}
+
+/* 助手气泡（左侧） */
+.chat-bubble.assistant {
+  align-self: flex-start;
+}
+
+.chat-bubble.assistant .bubble-avatar {
+  background: linear-gradient(135deg, var(--bg-card), #f0a500);
+  color: white;
+  box-shadow: 0 0 12px rgba(240, 165, 0, 0.3);
+}
+
+.chat-bubble.assistant .bubble-content {
+  background: var(--bg-card);
+  color: var(--text-primary);
+  border: 1px solid var(--border);
+  border-bottom-left-radius: 6px;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.2);
+}
+
+/* 语音回放按钮 */
+.bubble-replay {
+  margin-top: 8px;
+  padding: 6px 14px;
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text-primary);
+  font-size: 0.75rem;
+  cursor: pointer;
+  transition: all 0.2s;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  width: fit-content;
+}
+
+.bubble-replay:hover {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #0a0a0f;
+}
+
+/* 输入区域 */
+.chat-input-area {
+  padding: 12px 20px;
+  background: var(--bg-card);
+  border-top: 1px solid var(--border);
+}
+
+.input-wrapper {
+  display: flex;
+  gap: 8px;
+  max-width: 600px;
+  margin: 0 auto;
+}
+
+#chatInput {
+  flex: 1;
+  padding: 12px 16px;
+  background: var(--bg-dark);
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  color: var(--text-primary);
+  font-size: 0.9rem;
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+#chatInput:focus {
+  border-color: var(--primary);
+}
+
+#chatInput::placeholder {
+  color: var(--text-secondary);
+}
+
+.voice-btn, .send-btn {
+  background: var(--bg-dark);
+  border: 1px solid var(--border);
+  color: var(--text-primary);
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  font-size: 1rem;
+  cursor: pointer;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.voice-btn:hover, .send-btn:hover {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #0a0a0f;
+}
+
+.send-btn {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #0a0a0f;
+}
+
+.send-btn:hover {
+  background: #00ff99;
+  transform: scale(1.05);
+}
+
+.send-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ============================================
+   打字指示器
+   ============================================ */
+.typing-indicator {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  padding: 0 0 4px 0;
+  animation: bubbleIn 0.25s ease;
+}
+
+.typing-indicator .bubble-avatar {
+  background: linear-gradient(135deg, var(--bg-card), #f0a500);
+  color: white;
+}
+
+.typing-dots {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 14px 18px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  border-bottom-left-radius: 6px;
+}
+
+.typing-dots span {
+  width: 7px;
+  height: 7px;
+  background: var(--text-secondary);
+  border-radius: 50%;
+  animation: dotPulse 1.4s infinite ease-in-out both;
+}
+
+.typing-dots span:nth-child(1) { animation-delay: 0s; }
+.typing-dots span:nth-child(2) { animation-delay: 0.2s; }
+.typing-dots span:nth-child(3) { animation-delay: 0.4s; }
+
+@keyframes dotPulse {
+  0%, 80%, 100% {
+    transform: scale(0.6);
+    opacity: 0.4;
+  }
+  40% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+/* ============================================
+   品味名片弹出层 (Taste Business Card)
+   ============================================ */
+.taste-popover {
+  position: absolute;
+  top: 0;
+  right: 100%;
+  margin-right: 8px;
+  width: 300px;
+  max-width: calc(100vw - 40px);
+  background: var(--bg-card, #12121a);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow:
+    0 12px 40px rgba(0, 0, 0, 0.5),
+    0 0 0 1px rgba(255, 255, 255, 0.04);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  z-index: 200;
+  animation: tastePopoverIn 0.22s cubic-bezier(0.21, 1.02, 0.37, 1);
+  overflow: hidden;
+}
+
+@keyframes tastePopoverIn {
+  from {
+    opacity: 0;
+    transform: translateX(8px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+/* --- Popover 头部 --- */
+.taste-popover-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  background: linear-gradient(
+    135deg,
+    rgba(240, 165, 0, 0.08),
+    rgba(0, 255, 136, 0.04)
+  );
+  border-bottom: 1px solid var(--border);
+}
+
+.taste-popover-avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #f0a500, #c47a00);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1rem;
+  box-shadow: 0 0 14px rgba(240, 165, 0, 0.35);
+  flex-shrink: 0;
+}
+
+.taste-popover-title {
+  flex: 1;
+  min-width: 0;
+}
+
+.taste-popover-title h3 {
+  font-size: 0.9rem;
+  margin: 0 0 2px;
+  color: var(--text-primary);
+  font-weight: 700;
+}
+
+.taste-popover-subtitle {
+  font-size: 0.65rem;
+  color: var(--text-secondary);
+  letter-spacing: 0.3px;
+}
+
+.taste-popover-close {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: var(--text-secondary);
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  cursor: pointer;
+  font-size: 0.7rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: all 0.2s;
+}
+
+.taste-popover-close:hover {
+  background: rgba(255, 80, 80, 0.25);
+  border-color: rgba(255, 80, 80, 0.4);
+  color: var(--text-primary);
+}
+
+/* --- Popover 内容区 --- */
+.taste-popover-body {
+  padding: 12px 14px;
+}
+
+.taste-card-section {
+  margin-bottom: 10px;
+}
+
+.taste-card-section:last-of-type {
+  margin-bottom: 0;
+}
+
+.taste-card-label {
+  font-size: 0.68rem;
+  color: var(--text-secondary);
+  margin-bottom: 5px;
+  font-weight: 600;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+}
+
+.taste-card-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.taste-card-tag {
+  display: inline-block;
+  background: rgba(0, 255, 136, 0.09);
+  border: 1px solid rgba(0, 255, 136, 0.18);
+  color: #00ff88;
+  padding: 3px 10px;
+  border-radius: 10px;
+  font-size: 0.72rem;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.taste-card-tag.artist {
+  background: rgba(240, 165, 0, 0.08);
+  border-color: rgba(240, 165, 0, 0.2);
+  color: #f0a500;
+}
+
+.taste-card-moods {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.taste-card-mood-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.73rem;
+  color: var(--text-secondary);
+  padding: 2px 0;
+}
+
+.mood-arrow {
+  color: var(--text-secondary);
+  opacity: 0.4;
+  font-size: 0.6rem;
+}
+
+.taste-card-source {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+  font-size: 0.62rem;
+  color: var(--text-secondary);
+  opacity: 0.6;
+  line-height: 1.4;
+}
+
+/* --- 小屏适配 --- */
+@media (max-width: 480px) {
+  .taste-popover {
+    top: calc(100% + 6px);
+    right: auto;
+    left: 8px;
+    width: auto;
+    max-width: none;
+    margin-right: 0;
+  }
+
+  .dj-avatar {
+    width: 28px;
+    height: 28px;
+  }
+}
+
+/* ============================================
+   响应式适配
+   ============================================ */
+@media (min-width: 768px) {
+  .layer-time {
+    height: 280px;
+    max-width: 650px;
+  }
+
+  .time-background {
+    max-width: 650px;
+  }
+
+  .clock {
+    font-size: 4.5rem;
+  }
+
+  .layer-player {
+    max-width: 650px;
+    border-left: 1px solid var(--border);
+    border-right: 1px solid var(--border);
+  }
+
+  .layer-chat {
+    max-width: 650px;
+    max-height: 400px;
+    border-left: 1px solid var(--border);
+    border-right: 1px solid var(--border);
+  }
+
+  .chat-bubble {
+    max-width: 75%;
+  }
+}
+
+@media (max-width: 480px) {
+  .layer-time {
+    height: 280px;
+  }
+  
+  .clock {
+    font-size: 3rem;
+    letter-spacing: 4px;
+  }
+  
+  .time-header {
+    padding: 12px 16px;
+  }
+  
+  .logo-text {
+    display: none;
+  }
+  
+  .controls {
+    gap: 8px;
+  }
+  
+  .ctrl-btn {
+    width: 40px;
+    height: 40px;
+    font-size: 0.9rem;
+  }
+  
+  .ctrl-play {
+    width: 50px;
+    height: 50px;
+  }
+  
+  .volume-control {
+    display: none;
+  }
+
+  .lyrics-section {
+    min-height: 96px;
+    padding: 12px 8px;
+  }
+
+  .lyric-current {
+    font-size: 0.95rem;
+  }
+
+  .lyric-prev,
+  .lyric-next {
+    font-size: 0.75rem;
+  }
+}
+
+/* ============================================
+   时间段主题样式
+   ============================================ */
+
+/* 清晨 (6:00-8:00) - 粉紫朝霞 */
+.time-dawn {
+  --time-bg-start: #2d1f3d;
+  --time-bg-mid: #ff9966;
+  --time-bg-end: #ffcc99;
+  --time-grid-color: rgba(255, 200, 150, 0.08);
+  --time-wave-color: #ffb464;
+  --time-particle-color: #ffd4a0;
+  --time-clock-color: #ffcc66;
+  --time-clock-glow: rgba(255, 204, 102, 0.5);
+  --time-player-bg: #1a1520;
+  --time-player-text: #ffffff;
+  --time-player-text-soft: #888899;
+  --time-player-border: rgba(255, 180, 100, 0.2);
+  --time-player-accent: #ffb464;
+  --time-lyrics-bg: #140f1a;
+  --time-chat-bg: #1a1520;
+  --time-chat-text: #ffffff;
+  --time-input-bg: #140f1a;
+}
+
+/* 白天 (8:00-17:00) - 明亮天空 */
+.time-day {
+  --time-bg-start: #87CEEB;
+  --time-bg-mid: #B8E4F0;
+  --time-bg-end: #E0F6FF;
+  --time-grid-color: rgba(255, 255, 255, 0.15);
+  --time-wave-color: #FFD700;
+  --time-particle-color: #FFE066;
+  --time-clock-color: #FF8C00;
+  --time-clock-glow: rgba(255, 140, 0, 0.4);
+  --time-player-bg: #fff8e7;
+  --time-player-text: #2a2a2a;
+  --time-player-text-soft: #888888;
+  --time-player-border: rgba(255, 140, 0, 0.25);
+  --time-player-accent: #FF8C00;
+  --time-lyrics-bg: #ffffff;
+  --time-chat-bg: #fdf8ea;
+  --time-chat-text: #2a2a2a;
+  --time-input-bg: #ffffff;
+}
+
+/* 黄昏 (17:00-20:00) - 橙红晚霞 */
+.time-dusk {
+  --time-bg-start: #1a0d1a;
+  --time-bg-mid: #ff6b35;
+  --time-bg-end: #ffb347;
+  --time-grid-color: rgba(255, 100, 50, 0.08);
+  --time-wave-color: #ff6b35;
+  --time-particle-color: #ff8c42;
+  --time-clock-color: #ff8c42;
+  --time-clock-glow: rgba(255, 140, 66, 0.5);
+  --time-player-bg: #1a1218;
+  --time-player-text: #ffffff;
+  --time-player-text-soft: #998888;
+  --time-player-border: rgba(255, 107, 53, 0.2);
+  --time-player-accent: #ff6b35;
+  --time-lyrics-bg: #140814;
+  --time-chat-bg: #1a1218;
+  --time-chat-text: #ffffff;
+  --time-input-bg: #140814;
+}
+
+/* 夜晚 (20:00-6:00) - 深蓝星夜 */
+.time-night {
+  --time-bg-start: #050510;
+  --time-bg-mid: #0a0a1f;
+  --time-bg-end: #0f1629;
+  --time-grid-color: rgba(0, 255, 136, 0.04);
+  --time-wave-color: #00ff88;
+  --time-particle-color: #00ff88;
+  --time-clock-color: #00ff88;
+  --time-clock-glow: rgba(0, 255, 136, 0.5);
+  --time-player-bg: #0e0e1a;
+  --time-player-text: #ffffff;
+  --time-player-text-soft: #666677;
+  --time-player-border: rgba(0, 255, 136, 0.12);
+  --time-player-accent: #00ff88;
+  --time-lyrics-bg: #080812;
+  --time-chat-bg: #0a0a15;
+  --time-chat-text: #ffffff;
+  --time-input-bg: #0e0e1a;
+}
+
+/* === 时间层背景（带渐变过渡） === */
+.time-dawn .layer-time {
+  background: linear-gradient(180deg,
+    var(--time-bg-start) 0%,
+    var(--time-bg-mid) 55%,
+    var(--time-bg-end) 100%);
+}
+
+.time-day .layer-time {
+  background: linear-gradient(180deg,
+    var(--time-bg-start) 0%,
+    var(--time-bg-mid) 50%,
+    var(--time-bg-end) 100%);
+}
+
+.time-dusk .layer-time {
+  background: linear-gradient(180deg,
+    var(--time-bg-start) 0%,
+    var(--time-bg-mid) 60%,
+    var(--time-bg-end) 100%);
+}
+
+.time-night .layer-time {
+  background: linear-gradient(180deg,
+    var(--time-bg-start) 0%,
+    var(--time-bg-mid) 50%,
+    var(--time-bg-end) 100%);
+}
+
+/* === 网格背景 === */
+.grid-bg {
+  background-image:
+    linear-gradient(var(--time-grid-color) 1px, transparent 1px),
+    linear-gradient(90deg, var(--time-grid-color) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+/* === 播放层背景 === */
+.time-dawn .layer-player,
+.time-day .layer-player,
+.time-dusk .layer-player,
+.time-night .layer-player {
+  background: var(--time-player-bg);
+}
+
+/* 播放层内的文字 */
+.time-dawn .song-info h2,
+.time-dusk .song-info h2,
+.time-night .song-info h2,
+.time-day .song-info h2 {
+  color: var(--time-player-text);
+}
+
+.time-dawn .song-info p,
+.time-dusk .song-info p,
+.time-night .song-info p,
+.time-day .song-info p {
+  color: var(--time-player-text-soft);
+}
+
+/* === 播放层底部栏（封面+控制） === */
+.time-dawn .player-bottom-bar,
+.time-dusk .player-bottom-bar,
+.time-night .player-bottom-bar,
+.time-day .player-bottom-bar {
+  background: var(--time-lyrics-bg);
+  border: 1px solid var(--time-player-border);
+}
+
+/* === 歌词背景 === */
+.time-dawn .lyrics-section,
+.time-dusk .lyrics-section,
+.time-night .lyrics-section,
+.time-day .lyrics-section {
+  background: var(--time-lyrics-bg);
+  border: 1px solid var(--time-player-border);
+}
+
+/* === up-next 区域 === */
+.time-dawn .up-next-section,
+.time-dusk .up-next-section,
+.time-night .up-next-section,
+.time-day .up-next-section {
+  border: 1px solid var(--time-player-border);
+  background: var(--time-lyrics-bg);
+}
+
+.time-dawn .up-next-item,
+.time-dusk .up-next-item,
+.time-night .up-next-item,
+.time-day .up-next-item {
+  border-bottom: 1px solid var(--time-player-border);
+}
+
+.time-dawn .up-next-item-name,
+.time-dusk .up-next-item-name,
+.time-night .up-next-item-name,
+.time-day .up-next-item-name {
+  color: var(--time-player-text);
+}
+
+.time-dawn .up-next-item-artist,
+.time-dusk .up-next-item-artist,
+.time-night .up-next-item-artist,
+.time-day .up-next-item-artist {
+  color: var(--time-player-text-soft);
+}
+
+.time-dawn .up-next-section .up-next-header,
+.time-dusk .up-next-section .up-next-header,
+.time-night .up-next-section .up-next-header,
+.time-day .up-next-section .up-next-header {
+  background: var(--time-player-bg);
+}
+
+/* === up-next 悬停态（避免沿用深色主题的暗色 hover） === */
+.time-day .up-next-collapsed:hover {
+  background: #fff3e0;
+}
+.time-day .up-next-item:hover {
+  background: #fff3e0;
+}
+.time-day .up-next-item.playing {
+  background: rgba(255, 140, 0, 0.15);
+}
+.time-day .up-next-item.playing .up-next-item-name {
+  color: #FF8C00;
+}
+
+.time-dawn .up-next-collapsed:hover,
+.time-dusk .up-next-collapsed:hover,
+.time-night .up-next-collapsed:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+.time-dawn .up-next-item:hover,
+.time-dusk .up-next-item:hover,
+.time-night .up-next-item:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+/* === 普通按钮与控制 === */
+.time-dawn .ctrl-btn,
+.time-dusk .ctrl-btn,
+.time-night .ctrl-btn,
+.time-day .ctrl-btn {
+  background: var(--time-lyrics-bg);
+  border: 1px solid var(--time-player-border);
+  color: var(--time-player-text);
+}
+
+.time-dawn .ctrl-btn:hover,
+.time-dusk .ctrl-btn:hover,
+.time-night .ctrl-btn:hover,
+.time-day .ctrl-btn:hover {
+  background: var(--time-player-bg);
+  border-color: var(--time-player-accent);
+  color: var(--time-player-accent);
+}
+
+/* === 播放主按钮（中间大按钮） === */
+.time-dawn .ctrl-play {
+  background: var(--time-player-accent);
+  color: #1a1520;
+  box-shadow: 0 0 20px rgba(255, 180, 100, 0.4);
+}
+.time-dawn .ctrl-play:hover { background: #ffcf90; color: #1a1520; }
+
+.time-day .ctrl-play {
+  background: var(--time-player-accent);
+  color: #ffffff;
+  box-shadow: 0 0 20px rgba(255, 140, 0, 0.4);
+}
+.time-day .ctrl-play:hover { background: #ffaa33; color: #ffffff; }
+
+.time-dusk .ctrl-play {
+  background: var(--time-player-accent);
+  color: #1a0d1a;
+  box-shadow: 0 0 20px rgba(255, 107, 53, 0.4);
+}
+.time-dusk .ctrl-play:hover { background: #ff9060; color: #1a0d1a; }
+
+.time-night .ctrl-play {
+  background: var(--time-player-accent);
+  color: #0a0a0f;
+  box-shadow: 0 0 20px rgba(0, 255, 136, 0.4);
+}
+.time-night .ctrl-play:hover { background: #33ffaa; color: #0a0a0f; }
+
+/* === 进度条 === */
+.time-dawn .progress-fill,
+.time-dusk .progress-fill,
+.time-night .progress-fill,
+.time-day .progress-fill {
+  background: var(--time-player-accent);
+}
+
+.time-dawn .progress-fill::after,
+.time-dusk .progress-fill::after,
+.time-night .progress-fill::after,
+.time-day .progress-fill::after {
+  background: var(--time-player-accent);
+}
+
+/* === 聊天层 === */
+.time-dawn .layer-chat,
+.time-dusk .layer-chat,
+.time-night .layer-chat,
+.time-day .layer-chat {
+  background: var(--time-chat-bg);
+}
+
+/* 聊天头部 */
+.time-dawn .chat-header,
+.time-dusk .chat-header,
+.time-night .chat-header,
+.time-day .chat-header {
+  background: var(--time-player-bg);
+  border-bottom: 1px solid var(--time-player-border);
+}
+
+.time-dawn .status-name,
+.time-dusk .status-name,
+.time-night .status-name,
+.time-day .status-name {
+  color: var(--time-chat-text);
+}
+
+.time-dawn .connection-status,
+.time-dusk .connection-status,
+.time-night .connection-status,
+.time-day .connection-status {
+  color: var(--time-player-text-soft);
+}
+
+/* 聊天气泡 - 助手 */
+.time-dawn .chat-bubble.assistant .bubble-content,
+.time-dusk .chat-bubble.assistant .bubble-content,
+.time-night .chat-bubble.assistant .bubble-content {
+  background: var(--time-player-bg);
+  color: var(--time-chat-text);
+  border: 1px solid var(--time-player-border);
+}
+
+.time-day .chat-bubble.assistant .bubble-content {
+  background: #fff5e0;
+  color: #2a2a2a;
+  border: 1px solid rgba(255, 140, 0, 0.2);
+}
+
+/* 聊天气泡 - 用户 */
+.time-dawn .chat-bubble.user .bubble-content,
+.time-dusk .chat-bubble.user .bubble-content,
+.time-night .chat-bubble.user .bubble-content {
+  background: var(--time-player-accent);
+  color: #1a1520;
+}
+
+.time-day .chat-bubble.user .bubble-content {
+  background: var(--time-player-accent);
+  color: #ffffff;
+}
+
+/* 打字指示器 */
+.time-dawn .typing-dots,
+.time-dusk .typing-dots,
+.time-night .typing-dots,
+.time-day .typing-dots {
+  background: var(--time-player-bg);
+  border: 1px solid var(--time-player-border);
+}
+
+.time-dawn .typing-dots span,
+.time-dusk .typing-dots span,
+.time-night .typing-dots span,
+.time-day .typing-dots span {
+  background: var(--time-player-text-soft);
+}
+
+/* 聊天输入框 */
+.time-dawn .chat-input-area,
+.time-dusk .chat-input-area,
+.time-night .chat-input-area,
+.time-day .chat-input-area {
+  background: var(--time-player-bg);
+  border-top: 1px solid var(--time-player-border);
+}
+
+.time-dawn #chatInput,
+.time-dusk #chatInput,
+.time-night #chatInput,
+.time-day #chatInput {
+  background: var(--time-input-bg);
+  border: 1px solid var(--time-player-border);
+  color: var(--time-chat-text);
+}
+
+.time-dawn #chatInput:focus,
+.time-dusk #chatInput:focus,
+.time-night #chatInput:focus,
+.time-day #chatInput:focus {
+  border-color: var(--time-player-accent);
+}
+
+.time-dawn #chatInput::placeholder,
+.time-dusk #chatInput::placeholder,
+.time-night #chatInput::placeholder,
+.time-day #chatInput::placeholder {
+  color: var(--time-player-text-soft);
+}
+
+/* 聊天按钮（发送、语音） */
+.time-dawn .voice-btn,
+.time-dawn .send-btn,
+.time-dusk .voice-btn,
+.time-dusk .send-btn,
+.time-night .voice-btn,
+.time-night .send-btn,
+.time-day .voice-btn,
+.time-day .send-btn {
+  background: var(--time-input-bg);
+  border: 1px solid var(--time-player-border);
+  color: var(--time-chat-text);
+}
+
+.time-dawn .voice-btn:hover,
+.time-dawn .send-btn:hover,
+.time-dusk .voice-btn:hover,
+.time-dusk .send-btn:hover,
+.time-night .voice-btn:hover,
+.time-night .send-btn:hover,
+.time-day .voice-btn:hover,
+.time-day .send-btn:hover {
+  background: var(--time-player-accent);
+  border-color: var(--time-player-accent);
+}
+
+.time-dawn .send-btn,
+.time-dusk .send-btn,
+.time-night .send-btn {
+  background: var(--time-player-accent);
+  color: #1a1520;
+  border-color: var(--time-player-accent);
+}
+
+.time-day .send-btn {
+  background: var(--time-player-accent);
+  color: #ffffff;
+  border-color: var(--time-player-accent);
+}
+
+.time-dawn .send-btn:hover,
+.time-dusk .send-btn:hover,
+.time-night .send-btn:hover,
+.time-day .send-btn:hover {
+  filter: brightness(1.1);
+}
+
+/* === 气泡回放按钮 === */
+.time-dawn .bubble-replay,
+.time-dusk .bubble-replay,
+.time-night .bubble-replay,
+.time-day .bubble-replay {
+  background: transparent;
+  border: 1px solid var(--time-player-border);
+  color: var(--time-chat-text);
+}
+
+.time-dawn .bubble-replay:hover,
+.time-dusk .bubble-replay:hover,
+.time-night .bubble-replay:hover,
+.time-day .bubble-replay:hover {
+  background: var(--time-player-accent);
+  border-color: var(--time-player-accent);
+  color: #1a1520;
+}
+
+.time-day .bubble-replay:hover {
+  color: #ffffff;
+}
+
+/* === 加载更多按钮 === */
+.time-dawn .chat-load-more button,
+.time-dusk .chat-load-more button,
+.time-night .chat-load-more button,
+.time-day .chat-load-more button {
+  background: var(--time-player-bg);
+  border: 1px dashed var(--time-player-border);
+  color: var(--time-player-text-soft);
+}
+
+.time-dawn .chat-load-more button:hover,
+.time-dusk .chat-load-more button:hover,
+.time-night .chat-load-more button:hover,
+.time-day .chat-load-more button:hover {
+  background: var(--time-player-accent);
+  border-color: var(--time-player-accent);
+  color: #1a1520;
+}
+
+.time-day .chat-load-more button:hover {
+  color: #ffffff;
+}
+
+/* === 时钟文字 === */
+.time-dawn .clock,
+.time-dusk .clock,
+.time-night .clock {
+  color: var(--time-clock-color);
+  text-shadow:
+    0 0 20px var(--time-clock-glow),
+    0 0 40px var(--time-clock-glow);
+}
+
+.time-day .clock {
+  color: var(--time-clock-color);
+  text-shadow:
+    0 0 10px var(--time-clock-glow),
+    0 0 20px var(--time-clock-glow);
+}
+
+.time-dawn .day-name,
+.time-day .day-name,
+.time-dusk .day-name,
+.time-night .day-name {
+  color: var(--time-player-text);
+}
+
+.time-dawn .date,
+.time-day .date,
+.time-dusk .date,
+.time-night .date {
+  color: var(--time-player-text-soft);
+}
+
+/* === ON AIR / PLAYING 指示器 === */
+.time-dawn .air-dot,
+.time-day .air-dot,
+.time-dusk .air-dot,
+.time-night .air-dot {
+  background: var(--time-player-accent);
+}
+
+.time-dawn .air-text,
+.time-day .air-text,
+.time-dusk .air-text,
+.time-night .air-text {
+  color: var(--time-player-accent);
+}
+
+.time-dawn .playing-dot,
+.time-day .playing-dot,
+.time-dusk .playing-dot,
+.time-night .playing-dot {
+  background: var(--time-player-accent);
+}
+
+.time-dawn .playing-text,
+.time-day .playing-text,
+.time-dusk .playing-text,
+.time-night .playing-text {
+  color: var(--time-player-accent);
+}
+
+/* === 歌词文字 === */
+.time-dawn .lyric-current,
+.time-day .lyric-current,
+.time-dusk .lyric-current,
+.time-night .lyric-current {
+  color: var(--time-player-accent);
+  text-shadow: 0 0 8px var(--time-clock-glow);
+}
+
+.time-dawn .lyric-line:not(.lyric-current),
+.time-day .lyric-line:not(.lyric-current),
+.time-dusk .lyric-line:not(.lyric-current),
+.time-night .lyric-line:not(.lyric-current) {
+  color: var(--time-player-text-soft);
+  opacity: 0.65;
+}
+
+/* === 波浪 === */
+.time-dawn .wave-line,
+.time-day .wave-line,
+.time-dusk .wave-line,
+.time-night .wave-line {
+  background: linear-gradient(90deg, transparent, var(--time-wave-color), transparent);
+}
+
+/* === 粒子 === */
+.time-dawn .particle,
+.time-day .particle,
+.time-dusk .particle,
+.time-night .particle {
+  background: var(--time-particle-color);
+}
+
+/* === Logo === */
+.time-dawn .logo-text,
+.time-day .logo-text,
+.time-dusk .logo-text,
+.time-night .logo-text {
+  color: var(--time-player-accent);
+  text-shadow: 0 0 10px var(--time-clock-glow);
+}
+
+/* ============================================
+   页面整体背景（body）随时间段变化
+   风格与三层内容区域统一，采用对应时段的渐变底色
+   ============================================ */
+
+/* 夜晚 (20:00-6:00) — 深邃蓝黑星夜 */
+body.time-night {
+  background: linear-gradient(180deg, #04040c 0%, #080818 50%, #0c1224 100%);
+}
+
+/* 清晨 (6:00-8:00) — 深紫渐变，呼应朝霞 */
+body.time-dawn {
+  background: linear-gradient(180deg, #1a0f24 0%, #221535 50%, #2d1f3d 100%);
+}
+
+/* 白天 (8:00-17:00) — 清透天空蓝 */
+body.time-day {
+  background: linear-gradient(180deg, #a8d4ee 0%, #c8e4f4 50%, #ddf2fc 100%);
+}
+
+/* 黄昏 (17:00-20:00) — 深邃暖紫，呼应晚霞 */
+body.time-dusk {
+  background: linear-gradient(180deg, #0f0612 0%, #180c1a 50%, #1f1022 100%);
+}
+
+/* ============================================
+   像素风太阳样式
+   ============================================ */
+.sun {
+  position: absolute;
+  width: 64px;
+  height: 64px;
+  opacity: 0;
+  transition: opacity 1.2s ease, top 2s ease, left 2s ease;
+  z-index: 4;
+  pointer-events: none;
+}
+
+/* 默认太阳不可见 */
+.sun.visible {
+  opacity: 1;
+}
+
+.sun-core {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 32px;
+  height: 32px;
+  background: #FFD700;
+  box-shadow:
+    0 0 24px rgba(255, 215, 0, 0.9),
+    0 0 48px rgba(255, 200, 0, 0.5),
+    inset 4px 4px 0 #FFA500,
+    inset -4px -4px 0 #FFFF99;
+}
+
+/* 像素太阳光芒（八角形） */
+.sun-ray {
+  position: absolute;
+  background: #FFD700;
+  box-shadow: 0 0 8px rgba(255, 215, 0, 0.6);
+}
+
+.sun-ray.ray-1 {
+  /* 上 */
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 8px;
+  height: 12px;
+}
+
+.sun-ray.ray-2 {
+  /* 右 */
+  top: 50%;
+  left: auto;
+  right: 0;
+  transform: translateY(-50%);
+  width: 12px;
+  height: 8px;
+}
+
+.sun-ray.ray-3 {
+  /* 下 */
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 8px;
+  height: 12px;
+}
+
+.sun-ray.ray-4 {
+  /* 左 */
+  top: 50%;
+  left: 0;
+  transform: translateY(-50%);
+  width: 12px;
+  height: 8px;
+}
+
+/* 四个斜向光芒（用旋转实现） */
+.sun-ray.ray-5 {
+  top: 8px;
+  right: 8px;
+  width: 8px;
+  height: 10px;
+  transform: rotate(45deg);
+  transform-origin: center;
+}
+
+.sun-ray.ray-6 {
+  top: 8px;
+  left: 8px;
+  width: 8px;
+  height: 10px;
+  transform: rotate(-45deg);
+  transform-origin: center;
+}
+
+.sun-ray.ray-7 {
+  bottom: 8px;
+  right: 8px;
+  width: 8px;
+  height: 10px;
+  transform: rotate(-45deg);
+  transform-origin: center;
+}
+
+.sun-ray.ray-8 {
+  bottom: 8px;
+  left: 8px;
+  width: 8px;
+  height: 10px;
+  transform: rotate(45deg);
+  transform-origin: center;
+}
+
+/* === 太阳位置：自然东升西落 === */
+/* 清晨 (6:00-8:00) - 太阳从左侧地平线升起，偏左下 */
+.time-dawn .sun {
+  left: 8%;
+  top: 62%;
+  opacity: 1;
+}
+
+/* 白天 - 正午：太阳在正中间最高位置 */
+.time-day .sun {
+  left: 50%;
+  top: 20%;
+  transform: translateX(-50%);
+  opacity: 1;
+}
+
+/* 黄昏 (17:00-20:00) - 太阳在右侧地平线，偏右下 */
+.time-dusk .sun {
+  left: auto;
+  right: 8%;
+  top: 55%;
+  transform: translateX(0);
+  opacity: 1;
+}
+
+/* 黄昏太阳颜色更红 */
+.time-dusk .sun-core {
+  background: #ff5522;
+  box-shadow:
+    0 0 28px rgba(255, 100, 50, 0.9),
+    0 0 56px rgba(255, 80, 40, 0.5),
+    inset 4px 4px 0 #cc3300,
+    inset -4px -4px 0 #ff8844;
+}
+
+.time-dusk .sun-ray {
+  background: #ff6b35;
+  box-shadow: 0 0 10px rgba(255, 107, 53, 0.7);
+}
+
+/* 清晨太阳偏暖色橘黄 */
+.time-dawn .sun-core {
+  background: #ffcc66;
+  box-shadow:
+    0 0 24px rgba(255, 204, 102, 0.8),
+    0 0 48px rgba(255, 180, 100, 0.4),
+    inset 4px 4px 0 #ff9955,
+    inset -4px -4px 0 #ffeeaa;
+}
+
+.time-dawn .sun-ray {
+  background: #ffcc66;
+  box-shadow: 0 0 8px rgba(255, 204, 102, 0.6);
+}
+
+/* 夜晚：太阳完全消失 */
+.time-night .sun {
+  opacity: 0;
+}
+
+/* ============================================
+   像素风月亮样式
+   ============================================ */
+.moon {
+  position: absolute;
+  width: 52px;
+  height: 52px;
+  opacity: 0;
+  transition: opacity 1.2s ease, top 2s ease, left 2s ease;
+  z-index: 4;
+  pointer-events: none;
+}
+
+.moon.visible {
+  opacity: 1;
+}
+
+.moon-surface {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, #f5f5dc 0%, #e0e0b0 60%, #c8c89a 100%);
+  border-radius: 50%;
+  box-shadow:
+    0 0 18px rgba(255, 255, 200, 0.4),
+    0 0 36px rgba(255, 255, 220, 0.2),
+    inset -6px -6px 0 rgba(0, 0, 0, 0.12),
+    inset 4px 4px 0 rgba(255, 255, 255, 0.4);
+}
+
+/* 月球环形山 — 像素化方块 */
+.moon-crater {
+  position: absolute;
+  background: linear-gradient(135deg, #b8b89a 0%, #9a9a80 100%);
+  box-shadow: inset 2px 2px 0 rgba(255, 255, 255, 0.2), inset -1px -1px 0 rgba(0, 0, 0, 0.15);
+  border-radius: 4px;
+}
+
+.moon-crater.crater-1 {
+  width: 12px;
+  height: 12px;
+  top: 10px;
+  left: 22px;
+}
+
+.moon-crater.crater-2 {
+  width: 8px;
+  height: 8px;
+  top: 26px;
+  left: 10px;
+}
+
+.moon-crater.crater-3 {
+  width: 10px;
+  height: 10px;
+  top: 30px;
+  left: 28px;
+}
+
+.moon-crater.crater-4 {
+  width: 6px;
+  height: 6px;
+  top: 14px;
+  left: 10px;
+}
+
+/* === 月亮位置：夜晚升起，黄昏若隐若现 === */
+/* 夜晚：月亮在左侧较高位置 */
+.time-night .moon {
+  left: 10%;
+  top: 25%;
+  opacity: 1;
+  animation: moonGlow 4s ease-in-out infinite;
+}
+
+/* 黄昏：月亮在右侧较高位置，但透明度低（若隐若现） */
+.time-dusk .moon {
+  left: auto;
+  right: 28%;
+  top: 25%;
+  transform: translateX(0);
+  opacity: 0.5;
+}
+
+/* 白天和清晨：月亮完全消失 */
+.time-day .moon,
+.time-dawn .moon {
+  opacity: 0;
+}
+
+@keyframes moonGlow {
+  0%, 100% { filter: drop-shadow(0 0 8px rgba(255, 255, 220, 0.3)); }
+  50% { filter: drop-shadow(0 0 20px rgba(255, 255, 220, 0.6)); }
+}
+
+/* ============================================
+   星星样式
+   ============================================ */
+.stars-container {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 1.5s ease;
+  pointer-events: none;
+}
+
+.star {
+  position: absolute;
+  background: #ffffff;
+  border-radius: 50%;
+  animation: twinkle 2s ease-in-out infinite;
+}
+
+@keyframes twinkle {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.3; transform: scale(0.7); }
+}
+
+/* 夜晚：星星满屏闪烁 */
+.time-night .stars-container {
+  opacity: 1;
+}
+
+/* 黄昏：星星微微可见 */
+.time-dusk .stars-container {
+  opacity: 0.25;
+}
+
+/* 清晨：几乎没有星星 */
+.time-dawn .stars-container {
+  opacity: 0.1;
+}
+
+/* 白天：星星完全消失 */
+.time-day .stars-container {
+  opacity: 0;
+}
+
+/* ============================================
+   时间段切换器
+   ============================================ */
+.time-period-switch {
+  position: fixed;
+  top: 12px;
+  right: 12px;
+  z-index: 999;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  background: rgba(0, 0, 0, 0.65);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 8px;
+  backdrop-filter: blur(8px);
+  font-family: 'Press Start 2P', monospace;
+  font-size: 0.55rem;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.4);
+}
+
+.period-label {
+  color: #888;
+  margin-right: 4px;
+  font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 0.7rem;
+}
+
+.period-btn {
+  padding: 8px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.05);
+  color: #ccc;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.period-btn:hover {
+  background: rgba(255, 255, 255, 0.15);
+  border-color: rgba(255, 255, 255, 0.4);
+  color: #fff;
+  transform: translateY(-1px);
+}
+
+.period-btn.active {
+  background: #00ff88;
+  color: #0a0a0f;
+  border-color: #00ff88;
+  box-shadow: 0 0 12px rgba(0, 255, 136, 0.6);
+}
+
+/* 按时间段为激活按钮换色 */
+.time-dawn .period-btn.active {
+  background: #ffcc66;
+  border-color: #ffcc66;
+  color: #1a1520;
+  box-shadow: 0 0 12px rgba(255, 204, 102, 0.6);
+}
+
+.time-day .period-btn.active {
+  background: #FF8C00;
+  border-color: #FF8C00;
+  color: #ffffff;
+  box-shadow: 0 0 12px rgba(255, 140, 0, 0.6);
+}
+
+.time-dusk .period-btn.active {
+  background: #ff6b35;
+  border-color: #ff6b35;
+  color: #1a0d1a;
+  box-shadow: 0 0 12px rgba(255, 107, 53, 0.6);
+}
+
+.time-night .period-btn.active {
+  background: #00ff88;
+  border-color: #00ff88;
+  color: #0a0a0f;
+  box-shadow: 0 0 12px rgba(0, 255, 136, 0.6);
+}
+
+@media (max-width: 480px) {
+  .time-period-switch {
+    top: 8px;
+    right: 8px;
+    padding: 5px 6px;
+    gap: 4px;
+  }
+  .period-label {
+    display: none;
+  }
+  .period-btn {
+    padding: 6px 8px;
+    font-size: 0.7rem;
+  }
+}
+
+/* ================================================================
+   品味视图面板 (Profile)
+   ================================================================ */
+.layer-profile {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  z-index: 100;
+  background: rgba(10, 10, 15, 0.97);
+  backdrop-filter: blur(20px);
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  padding: 20px;
+  animation: fadeIn 0.3s ease;
+}
+
+.profile-header,
+.settings-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.profile-header h2,
+.settings-header h2 {
+  margin: 0;
+  font-size: 1.3rem;
+  color: var(--text-primary, #e0e0e0);
+}
+
+.profile-close-btn,
+.settings-close-btn {
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: var(--text-primary, #e0e0e0);
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  cursor: pointer;
+  font-size: 1.1rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+}
+
+.profile-close-btn:hover,
+.settings-close-btn:hover {
+  background: rgba(255, 80, 80, 0.3);
+  border-color: rgba(255, 80, 80, 0.5);
+}
+
+.profile-content {
+  flex: 1;
+  overflow-y: auto;
+}
+
+.profile-content h3 {
+  color: var(--text-primary, #e0e0e0);
+  margin: 16px 0 8px;
+  font-size: 1rem;
+}
+
+.tag-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.tag {
+  display: inline-block;
+  background: rgba(0, 255, 136, 0.12);
+  border: 1px solid rgba(0, 255, 136, 0.25);
+  color: var(--green, #00ff88);
+  padding: 6px 14px;
+  border-radius: 20px;
+  font-size: 0.85rem;
+}
+
+.genre-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.genre-bar-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.genre-bar-label {
+  width: 90px;
+  font-size: 0.8rem;
+  color: var(--text-secondary, #999);
+  text-align: right;
+  flex-shrink: 0;
+}
+
+.genre-bar-track {
+  flex: 1;
+  height: 10px;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 5px;
+  overflow: hidden;
+}
+
+.genre-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--green, #00ff88), #00cc6a);
+  border-radius: 5px;
+  transition: width 0.8s ease;
+}
+
+.genre-bar-pct {
+  width: 40px;
+  font-size: 0.78rem;
+  color: var(--text-secondary, #999);
+  flex-shrink: 0;
+}
+
+.data-source {
+  font-size: 0.78rem;
+  color: var(--text-secondary, #999);
+  margin-bottom: 12px;
+  padding: 6px 12px;
+  background: rgba(255, 255, 255, 0.04);
+  border-radius: 8px;
+}
+
+.profile-plans {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.profile-plans h3 {
+  color: var(--text-primary, #e0e0e0);
+  margin: 0 0 10px;
+  font-size: 1rem;
+}
+
+.history-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* ================================================================
+   设置视图面板 (Settings)
+   ================================================================ */
+.layer-settings {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  z-index: 100;
+  background: rgba(10, 10, 15, 0.97);
+  backdrop-filter: blur(20px);
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  padding: 20px;
+  animation: fadeIn 0.3s ease;
+}
+
+.settings-content {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.setting-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.setting-item label {
+  font-size: 0.85rem;
+  color: var(--text-secondary, #999);
+}
+
+.setting-item input,
+.setting-item select {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  color: var(--text-primary, #e0e0e0);
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-size: 0.95rem;
+  transition: border-color 0.2s ease;
+}
+
+.setting-item input:focus,
+.setting-item select:focus {
+  outline: none;
+  border-color: var(--green, #00ff88);
+  box-shadow: 0 0 8px rgba(0, 255, 136, 0.15);
+}
+
+.settings-save-btn {
+  margin-top: 8px;
+  padding: 12px 24px;
+  background: var(--green, #00ff88);
+  color: #0a0a0f;
+  border: none;
+  border-radius: 10px;
+  font-size: 1rem;
+  cursor: pointer;
+  font-weight: 600;
+  transition: all 0.2s ease;
+}
+
+.settings-save-btn:hover {
+  box-shadow: 0 0 16px rgba(0, 255, 136, 0.4);
+  transform: translateY(-1px);
+}
+
+/* 加载状态 */
+.loading {
+  color: var(--text-secondary, #999);
+  text-align: center;
+  padding: 40px 20px;
+  font-size: 0.9rem;
+}
+
+/* 历史记录条目 */
+.history-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 16px;
+  background: rgba(255, 255, 255, 0.04);
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.history-item strong {
+  color: var(--text-primary, #e0e0e0);
+}
+
+/* 情绪匹配规则 */
+.mood-rules {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.queue-item {
+  display: flex;
+  justify-content: space-between;
+  padding: 8px 14px;
+  background: rgba(255, 255, 255, 0.04);
+  border-radius: 8px;
+  font-size: 0.85rem;
+  color: var(--text-secondary, #999);
+}
+
+@media (max-width: 480px) {
+  .layer-profile,
+  .layer-settings {
+    padding: 14px;
+  }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}

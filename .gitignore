@@ -1,0 +1,31 @@
+node_modules/
+.DS_Store
+Thumbs.db
+dist/
+build/
+.env
+.env.local
+*.log
+.vscode/
+.idea/
+__pycache__/
+*.pyc
+.next/
+coverage/
+
+# AIaudio 项目专属
+pwa/assets/tts/*
+server/tts/*
+logs/
+.claude/
+.llm_fallback.json
+
+# Docker
+.docker/
+
+# Benchmark 结果
+benchmark-results.json
+benchmark-report.md
+
+# 运行时状态（含个人数据）
+data/state/
